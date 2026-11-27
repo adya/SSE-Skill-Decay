@@ -4,6 +4,9 @@
 #include "CLIBUtil/string.hpp"
 #include "Options.h"
 
+// Windows COM headers (pulled in transitively via VR/DirectX) define `interface` as a macro for `struct`.
+#undef interface
+
 #define Inc(skill) \
 	skill = static_cast<Skill>(static_cast<std::underlying_type_t<Skill>>(skill) + 1)
 
@@ -154,7 +157,7 @@ namespace Decay
 			config.maxDaysPerLevel = config.minDaysPerLevel + config.maxDaysPerLevel;
 		}
 
-		config.difficultyOverride = min(config.difficultyOverride, 5);
+		config.difficultyOverride = std::min(config.difficultyOverride, 5);
 	}
 
 	void LogSkillConfig(std::string skillName, const DecayConfig& config)

@@ -53,7 +53,7 @@ namespace Decay
 		if (legLevel > lastKnownLegendaryLevel) {
 			lastKnownHighestLevel = GetStartingLevel();
 		} else {
-			lastKnownHighestLevel = max(lastKnownHighestLevel, lastKnownLevel);
+			lastKnownHighestLevel = std::max(lastKnownHighestLevel, lastKnownLevel);
 		}
 		lastKnownLegendaryLevel = legLevel;
 
@@ -118,7 +118,7 @@ namespace Decay
 		float maxDecayXP = rawDecayXP * decay.minDaysPerLevel;
 		// Similarly, we calculate min XP, so that the decay rate won't take ages to decay on higher levels.
 		float minDecayXP = rawDecayXP * decay.maxDaysPerLevel;
-		float clampedDecayXP = max(minDecayXP, min(maxDecayXP, fullDecayXP));
+		float clampedDecayXP = std::max(minDecayXP, std::min(maxDecayXP, fullDecayXP));
 
 		float decayXP = clampedDecayXP * timeDelta;
 
@@ -152,7 +152,7 @@ namespace Decay
 		} else {
 			decayXPAmount -= xp;
 			const float threshold = skill->CalculateLevelThresholdXP(level);
-			skill->SetXP(max(0, threshold - 1));  // -1 to be safe, so that we won't end up in invalid state where xp == levelThreshold.
+			skill->SetXP(std::max(0.0f, threshold - 1));  // -1 to be safe, so that we won't end up in invalid state where xp == levelThreshold.
 			skill->ModLevel(-1);
 
 			DecaySkill(decayXPAmount, decayLevels);
@@ -169,7 +169,7 @@ namespace Decay
 	{
 		assert(skill);
 		// Level 2 is the smallest we can go to avoid Decay XP equaling zero.
-		return max(2, skill->GetBaselineLevel() + decay.baselineLevelOffset - skill->GetRaceBonus() - decay.levelOffset);
+		return std::max(2, skill->GetBaselineLevel() + decay.baselineLevelOffset - skill->GetRaceBonus() - decay.levelOffset);
 	}
 
 	inline float SkillUsage::GetDifficultyMult() const
@@ -216,9 +216,9 @@ namespace Decay
 
 			auto gracePeriodBase = ratio * diffMult * GetLegendaryMult() * GetTimescaleRatio();
 
-			auto days = std::pow(max(1, gracePeriodBase), 0.75f);
+			auto days = std::pow(std::max(1.0f, gracePeriodBase), 0.75f);
 
-			return max(1.0f, days) * 24.0f * GetLegendaryMult();
+			return std::max(1.0f, days) * 24.0f * GetLegendaryMult();
 		} else {
 			return decay.gracePeriod * GetTimescaleRatio();
 		}
@@ -227,7 +227,7 @@ namespace Decay
 	float SkillUsage::GetLegendaryMult() const
 	{
 		assert(skill);
-		return max(1, 1 + (decay.legendarySkillDamping - 1) * skill->GetLegendaryLevel());
+		return std::max(1.0f, 1 + (decay.legendarySkillDamping - 1) * skill->GetLegendaryLevel());
 	}
 
 	int SkillUsage::GetDifficulty() const
@@ -235,7 +235,7 @@ namespace Decay
 		if (decay.difficultyOverride >= 0) {
 			return decay.difficultyOverride;
 		} else {
-			return Player->difficulty;
+			return GetPlayerDifficulty();
 		}
 	}
 
@@ -271,7 +271,7 @@ namespace Decay
 			float level = skill->GetLevel();
 			return level >= effectiveLevelCap ? effectiveLevelCap : GetStartingLevel();
 		} else if (effectiveLevelCap <= 0) {
-			return max(GetStartingLevel(), lastKnownHighestLevel + effectiveLevelCap);
+			return std::max(GetStartingLevel(), lastKnownHighestLevel + effectiveLevelCap);
 		} else {
 			return GetStartingLevel();
 		}

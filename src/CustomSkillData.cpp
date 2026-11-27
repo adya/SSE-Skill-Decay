@@ -35,7 +35,7 @@ namespace Decay
 		if (!xpGlobal)
 			return;
 
-		xp = max(0.0f, xp);
+		xp = std::max(0.0f, xp);
 
 		if (xpNormalized) {
 			if (float threshold = GetLevelThreshold(); threshold > 0) {
@@ -61,7 +61,7 @@ namespace Decay
 		if (!levelGlobal)
 			return;
 
-		levelGlobal->value = max(0, levelGlobal->value + mod);
+		levelGlobal->value = std::max(0.0f, levelGlobal->value + mod);
 	}
 
 	RE::ActorValueInfo* CustomSkillData::GetAVInfo() const noexcept

@@ -14,22 +14,22 @@ namespace Decay
 
 	int PlayerSkillData::GetLevel() const noexcept
 	{
-		return Player->GetBaseActorValue(AV(skill));
+		return Player->AsActorValueOwner()->GetBaseActorValue(AV(skill));
 	}
 
 	float PlayerSkillData::GetLevelThreshold() const noexcept
 	{
-		return Player->skills->data->skills[skill].levelThreshold;
+		return GetPlayerSkills()->data->skills[skill].levelThreshold;
 	}
 
 	float PlayerSkillData::GetXP() const noexcept
 	{
-		return Player->skills->data->skills[skill].xp;
+		return GetPlayerSkills()->data->skills[skill].xp;
 	}
 
 	void PlayerSkillData::SetXP(float xp) noexcept
 	{
-		Player->skills->data->skills[skill].xp = xp;
+		GetPlayerSkills()->data->skills[skill].xp = xp;
 	}
 
 	void PlayerSkillData::UpdateRaceBonus() noexcept
@@ -48,15 +48,15 @@ namespace Decay
 
 	int PlayerSkillData::GetLegendaryLevel() const noexcept
 	{
-		return Player->skills->data->legendaryLevels[skill];
+		return GetPlayerSkills()->data->legendaryLevels[skill];
 	}
 
 	void PlayerSkillData::ModLevel(int mod) noexcept
 	{
-		auto& skillData = Player->skills->data->skills[skill];
+		auto& skillData = GetPlayerSkills()->data->skills[skill];
 		auto  level = GetLevel();
 
-		Player->ModBaseActorValue(AV(skill), mod);
+		Player->AsActorValueOwner()->ModBaseActorValue(AV(skill), mod);
 		// skillData.level is only updated after player confirms level up (in Skills Menu).
 		// Before that, skillData.level will remain at the last confirmed level, even if GetBaseAV's level is further.
 		if (level == skillData.level) {

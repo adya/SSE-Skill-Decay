@@ -85,7 +85,8 @@ namespace Decay
 
 			if (msg.type == RE::UI_MESSAGE_TYPE::kUpdate) {
 				if (auto movie = menu->uiMovie; movie) {
-					const std::vector<RE::ActorValue> skillGroup(menu->skillTrees.begin(), menu->skillTrees.end());
+					const auto&                        runtimeData = menu->GetRuntimeData();
+					const std::vector<RE::ActorValue> skillGroup(runtimeData.skillTrees.begin(), runtimeData.skillTrees.end());
 					DecayTracker::GetInstance().ApplyTint(movie.get(), skillGroup);
 
 					RE::GFxValue root;
@@ -113,6 +114,11 @@ namespace Decay
 			return result;
 		}
 
+		static inline void pre_hook()
+		{
+			logger::debug("\t\tInstalling StatsMenu ProcessMessage hook...");
+		}
+
 		static inline void post_hook()
 		{
 			logger::info("\t\t🪝Installed StatsMenu ProcessMessage hook.");
@@ -123,13 +129,21 @@ namespace Decay
 
 	struct AdvanceTime_Main
 	{
-		static inline constexpr REL::ID     relocation = RELOCATION_ID(35565, 36564);
-		static inline constexpr std::size_t offset = OFFSET(0x24D, 0x266);
+		static inline constexpr REL::RelocationID  relocation{ 35565, 36564, 35565 };
+		static inline constexpr REL::VariantOffset offset{ 0x24D, 0x266, 0x2BF };
+
+		// The 6 bytes after the call are wildcarded, EngineFixes patches it.
+		static inline constexpr Signature signature{ "E8 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? ?? 84 FF" };
 
 		static void thunk(RE::Calendar* calendar, float deltaTime)
 		{
 			func(calendar, deltaTime);
 			DecayTracker::GetInstance().AdvanceTime(calendar);
+		}
+
+		static inline void pre_hook()
+		{
+			logger::debug("\t\tInstalling AdvanceTime Main loop hook...");
 		}
 
 		static inline void post_hook()
@@ -142,13 +156,24 @@ namespace Decay
 
 	struct AdvanceTime_FastTravel
 	{
-		static inline constexpr REL::ID     relocation = RELOCATION_ID(39373, 40445);
-		static inline constexpr std::size_t offset = OFFSET(0x2B1, 0x282);
+		static inline constexpr REL::RelocationID  relocation{ 39373, 40445, 39373 };
+		static inline constexpr REL::VariantOffset offset{ 0x2B1, 0x282, 0x29F };
+
+		static inline constexpr VariantSignature<
+			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+			"E8 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 00">
+			signature;
 
 		static void thunk(RE::Calendar* calendar, float deltaTime)
 		{
 			func(calendar, deltaTime);
 			DecayTracker::GetInstance().AdvanceTime(calendar);
+		}
+
+		static inline void pre_hook()
+		{
+			logger::debug("\t\tInstalling AdvanceTime Fast Travel hook...");
 		}
 
 		static inline void post_hook()
@@ -161,13 +186,20 @@ namespace Decay
 
 	struct AdvanceTime_Sleep
 	{
-		static inline constexpr REL::ID     relocation = RELOCATION_ID(39410, 40485);
-		static inline constexpr std::size_t offset = OFFSET(0x78, 0x78);
+		static inline constexpr REL::RelocationID  relocation{ 39410, 40485, 39410 };
+		static inline constexpr REL::VariantOffset offset{ 0x78, 0x78, 0x86 };
+
+		static inline constexpr Signature signature{ "E8 ?? ?? ?? ?? F6 87 ?? ?? ?? ?? 01" };
 
 		static void thunk(RE::Calendar* calendar, float deltaTime)
 		{
 			func(calendar, deltaTime);
 			DecayTracker::GetInstance().AdvanceTime(calendar);
+		}
+
+		static inline void pre_hook()
+		{
+			logger::debug("\t\tInstalling AdvanceTime Sleep hook...");
 		}
 
 		static inline void post_hook()

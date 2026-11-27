@@ -4,11 +4,16 @@
   "description": "A framework that allows swapping legendary skill trees",
   "homepage": "https://github.com/adya/Skill-Decay",
   "license": "MIT",
-  "builtin-baseline": "b472291f295551b7127359ea38fdd2ca092f6f1b",
+  "builtin-baseline": "ee12231b20c95013c6638d845d04c91559a1d1ff",
   "dependencies": [
     "boost-stl-interfaces",
+    "directxtk",
+    "nlohmann-json",
+    "rapidcsv",
     "rsm-binary-io",
+    "simpleini",
     "spdlog",
+    "toml11",
     "xbyak"
   ]
 }
