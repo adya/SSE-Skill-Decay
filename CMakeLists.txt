@@ -104,6 +104,7 @@ endif()
 
 set(CLIB_UTIL_INCLUDE_DIRS "extern/CLibUtil/include")
 set(SKSE_HOOKING_INCLUDE_DIR "extern/SKSEHooking")
+find_path(SKSE_MCP_INCLUDE_DIRS "SKSEMCP/SKSEMenuFramework.hpp")
 
 # ---- Auto-discover all source and header files ----
 
@@ -192,6 +193,7 @@ target_include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CLIB_UTIL_INCLUDE_DIRS}
 		${SKSE_HOOKING_INCLUDE_DIR}
+        ${SKSE_MCP_INCLUDE_DIRS}
 )
 
 target_link_libraries(

@@ -3,6 +3,7 @@
 #include "CLIBUtil/simpleINI.hpp"
 #include "CLIBUtil/string.hpp"
 #include "Options.h"
+#include "UserSettings.h"
 
 // Windows COM headers (pulled in transitively via VR/DirectX) define `interface` as a macro for `struct`.
 #undef interface
@@ -191,7 +192,15 @@ namespace Decay
 	{
 		logger::info("{:*^30}", " OPTIONS ");
 
+		// Options that are not present in any INI must return to their defaults on reload.
+		trackingRate = DEFAULT_TRACKING_RATE;
+		logSkillUsage = false;
+		logStatsMenuTree = false;
+		forcedKeys.clear();
+		UserSettings::Load();
+
 		auto files = clib_util::distribution::get_configs_paths(R"(Data\SKSE\Plugins\SkillDecay)");
+		std::erase_if(files, [](const auto& path) { return path.filename() == UserSettings::FILE_NAME; });
 
 		std::map<std::string, PartialDecayConfig> configs{};
 		PartialDecayConfig                        defaultConfig{};    // no sections
@@ -216,6 +225,11 @@ namespace Decay
 			files.push_back(legacyConfigPath);  // Support legacy config.
 		}
 
+		// Changes made in the in-game menu take priority, so they are loaded last.
+		if (const auto menuPath = UserSettings::GetPath(); std::filesystem::exists(menuPath)) {
+			files.push_back(menuPath);
+		}
+
 		logger::info("{} matching inis found", files.size());
 
 		for (const auto& path : files) {
@@ -238,11 +252,20 @@ namespace Decay
 				ReadSettings(ini, "", defaultConfig);
 				ReadSettings(ini, "All", overwriteConfig);
 
+				CSimpleIniA::TNamesDepend keys;
+				ini.GetAllKeys("All", keys);
+				for (const auto& key : keys) {
+					forcedKeys.emplace(key.pItem);
+				}
+
 				for (auto& [section, config] : configs) {
 					ReadSettings(ini, section.c_str(), config);
 				}
 			}
 		}
+
+		defaultOptions = DecayConfig();
+		defaultConfig.ApplyTo(defaultOptions);
 
 		DecayConfig defaultConfigs[Skill::kTotal] = {
 			/* One-Handed */ DecayConfig(),
@@ -308,6 +331,30 @@ namespace Decay
 		}
 
 		initialized = true;
+	}
+
+	const DecayConfig* DecayTracker::GetSkillConfig(const std::string& skillId) const noexcept
+	{
+		if (!initialized)
+			return nullptr;
+
+		for (int i = 0; i < Skill::kTotal; ++i) {
+			if (skillId == PlayerSkillData::DEFAULT_SKILL_NAMES[i]) {
+				return &skillConfigs[i];
+			}
+		}
+
+		const auto it = customSkillConfigs.find(skillId);
+		return it != customSkillConfigs.end() ? &it->second : nullptr;
+	}
+
+	std::vector<std::string> DecayTracker::GetCustomSkillIds() const
+	{
+		std::vector<std::string> ids;
+		for (const auto& [skillId, skillData] : customSkills) {
+			ids.push_back(skillId);
+		}
+		return ids;
 	}
 
 	void DecayTracker::ApplyTint(RE::GFxMovieView* movie, const std::vector<RE::ActorValue>& skillGroup) const

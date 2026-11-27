@@ -1,5 +1,6 @@
 #include "DecayTracker.h"
 #include "Hooks.h"
+#include "MCPMenu.h"
 #include "ModAPI.h"
 
 void MessageHandler(SKSE::MessagingInterface::Message* a_message)
@@ -18,6 +19,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_message)
 	case SKSE::MessagingInterface::kDataLoaded:
 		Decay::DecayTracker::GetInstance().LoadDefaultSkills();
 		Decay::DecayTracker::GetInstance().LoadSettings();
+		Decay::Menu::Register();
 		break;
 	case SKSE::MessagingInterface::kPostLoadGame:
 	case SKSE::MessagingInterface::kNewGame:

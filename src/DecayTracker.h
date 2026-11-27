@@ -38,18 +38,36 @@ namespace Decay
 		bool        IsCustomSkillRegistered(const std::string& skillId) const noexcept;
 		SkillUsage* GetCustomSkillUsage(const std::string& skillId) noexcept;
 
-		bool LogStatsMenuTree() const noexcept { return logStatsMenuTree; }
+		bool  LogStatsMenuTree() const noexcept { return logStatsMenuTree; }
+		bool  LogSkillUsage() const noexcept { return logSkillUsage; }
+		float GetTrackingRate() const noexcept { return trackingRate; }
+
+		/// Options applied to every skill before its own section and [All].
+		const DecayConfig& GetDefaultConfig() const noexcept { return defaultOptions; }
+
+		/// Effective options of a default or custom skill. nullptr if not loaded.
+		const DecayConfig* GetSkillConfig(const std::string& skillId) const noexcept;
+
+		std::vector<std::string> GetCustomSkillIds() const;
+
+		/// Checks whether any INI sets the key in its [All] section.
+		bool IsForced(const char* key) const noexcept { return forcedKeys.contains(key); }
 
 	protected:
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
 		/// Hours between SkillUsage updates.
-		float trackingRate = 0.016f;  // once every in-game minute by default
+		static constexpr float DEFAULT_TRACKING_RATE = 0.016f;  // once every in-game minute by default
+
+		float trackingRate = DEFAULT_TRACKING_RATE;
 		bool  logSkillUsage = false;
 		bool  logStatsMenuTree = false;
 		float lastDaysPassed = 0;
 		bool  initialized = false;
+
+		DecayConfig                        defaultOptions{};
+		std::set<std::string, std::less<>> forcedKeys{};
 
 		DecayConfig      skillConfigs[Skill::kTotal];
 		SkillUsage       skillUsages[Skill::kTotal];
