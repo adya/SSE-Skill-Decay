@@ -2,6 +2,7 @@
 #include "CustomSkillData.h"
 #include "PlayerSkillData.h"
 #include "SkillUsage.h"
+#include "TintPath.h"
 
 namespace Decay
 {
@@ -59,6 +60,13 @@ namespace Decay
 	private:
 		/// Hours between SkillUsage updates.
 		static constexpr float DEFAULT_TRACKING_RATE = 0.016f;  // once every in-game minute by default
+
+		/// Skill progress bars of the vanilla Skills Menu.
+		static constexpr const char* DEFAULT_TINT_PATHS =
+			"_root.StatsMenuBaseInstance.AnimatingSkillTextInstance.SkillText{n}.ShortBar.#0, "
+			"_root.StatsMenuBaseInstance.AnimatingSkillTextInstance.SkillText{n}.ShortBar.#2";
+
+		std::vector<TintPath> tintPaths{};
 
 		float trackingRate = DEFAULT_TRACKING_RATE;
 		bool  logSkillUsage = false;

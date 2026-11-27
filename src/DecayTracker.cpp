@@ -197,6 +197,7 @@ namespace Decay
 		logSkillUsage = false;
 		logStatsMenuTree = false;
 		forcedKeys.clear();
+		std::string tintPathList = DEFAULT_TINT_PATHS;
 		UserSettings::Load();
 
 		auto files = clib_util::distribution::get_configs_paths(R"(Data\SKSE\Plugins\SkillDecay)");
@@ -244,6 +245,9 @@ namespace Decay
 				trackingRate = ini.GetDoubleValue("", "fTrackingRate", trackingRate);
 				logSkillUsage = ini.GetBoolValue("", "bLogSkillUsage", logSkillUsage);
 				logStatsMenuTree = ini.GetBoolValue("", "bLogStatsMenuTree", logStatsMenuTree);
+				if (const std::string paths = ini.GetValue("", "sTintPaths", ""); !paths.empty()) {
+					tintPathList = paths;
+				}
 				if (trackingRate <= 0) {
 					trackingRate = defaultTrackingRate;
 				}
@@ -263,6 +267,8 @@ namespace Decay
 				}
 			}
 		}
+
+		tintPaths = TintPath::ParseList(tintPathList);
 
 		defaultOptions = DecayConfig();
 		defaultConfig.ApplyTo(defaultOptions);
@@ -291,6 +297,7 @@ namespace Decay
 		logger::info("{}", logSkillUsage ? "Logging Skill Usage enabled" : "Logging Skill Usage disabled");
 		auto formattedRate = trackingRate < 1.0f ? std::format("{:.2f} in-game minutes", trackingRate * 60.0f) : std::format("{:.2f} in-game hours", trackingRate);
 		logger::info("Tracking Rate: once every {}", formattedRate);
+		logger::info("Tint Paths: {}", tintPathList);
 
 		logger::info("{:>16} | {:^12} | {:^14} | {:^15} | {:^12} | {:^10} | {:^15} | {:^7} | {:^17} | {:^9} | {:^14} | {:^14} | {:^10}",
 			"Skill", "Grace Period", "Decay Duration", "Baseline Offset", "Extra Offset", "Difficulty", "Difficulty Mult", "Damping", "Legendary Damping", "Decay Cap", "Min Decay Days", "Max Decay Days", "Timescale");
@@ -374,9 +381,7 @@ namespace Decay
 			}
 		}
 
-		// The Nth entry in skillGroup corresponds to SkillTextN in the GFx tree.
-		// For index N: path1 = SkillTextN.ShortBar.instance{94+N*6}
-		//              path2 = SkillTextN.ShortBar.instance{94+N*6+2}
+		// The Nth entry in skillGroup is the skill that Nth element of each tint path belongs to.
 		for (std::size_t n = 0; n < skillGroup.size(); ++n) {
 			auto avIt = avToUsage.find(skillGroup[n]);
 			if (avIt == avToUsage.end())
@@ -384,18 +389,13 @@ namespace Decay
 			const auto& usage = *avIt->second;
 			const auto& config = usage.GetConfig();
 
-			const auto instanceBase = 94 + n * 6;
-			const auto path1 = std::format("_root.StatsMenuBaseInstance.AnimatingSkillTextInstance.SkillText{}.ShortBar.instance{}", n, instanceBase);
-			const auto path2 = std::format("_root.StatsMenuBaseInstance.AnimatingSkillTextInstance.SkillText{}.ShortBar.instance{}", n, instanceBase + 2);
+			const auto& tint = usage.IsDecaying() ? config.decayTint : config.normalTint;
+			if (tint.colorData.channels.alpha == 0)
+				continue;
 
-			if (usage.IsDecaying()) {
-				if (config.decayTint.colorData.channels.alpha > 0) {
-					movie->SetColorTint(path1.c_str(), config.decayTint);
-					movie->SetColorTint(path2.c_str(), config.decayTint);
-				}
-			} else if (config.normalTint.colorData.channels.alpha > 0) {
-				movie->SetColorTint(path1.c_str(), config.normalTint);
-				movie->SetColorTint(path2.c_str(), config.normalTint);
+			// Paths that don't exist in the installed UI are ignored.
+			for (const auto& path : tintPaths) {
+				path.Apply(movie, n, tint);
 			}
 		}
 	}
