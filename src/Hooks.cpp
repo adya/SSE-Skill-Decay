@@ -156,14 +156,7 @@ namespace Decay
 
 	struct AdvanceTime_FastTravel
 	{
-		static inline constexpr REL::RelocationID  relocation{ 39373, 40445, 39373 };
-		static inline constexpr REL::VariantOffset offset{ 0x2B1, 0x282, 0x29F };
-
-		static inline constexpr VariantSignature<
-			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
-			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
-			"E8 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 00">
-			signature;
+		static inline constexpr REL::RelocationID relocation{ 39373, 40445, 39373 };
 
 		static void thunk(RE::Calendar* calendar, float deltaTime)
 		{
@@ -182,6 +175,26 @@ namespace Decay
 		}
 
 		static inline REL::Relocation<decltype(thunk)> func;
+	};
+
+	struct AdvanceTime_FastTravelPre1799 : AdvanceTime_FastTravel
+	{
+		static inline constexpr REL::Version       max_version{ 1, 6, 1179, 0 };
+		static inline constexpr REL::VariantOffset offset{ 0x2B1, 0x282, 0x29F };
+
+		static inline constexpr VariantSignature<
+			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+			"E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+			"E8 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 00">
+			signature;
+	};
+
+	struct AdvanceTime_FastTravel1799 : AdvanceTime_FastTravel
+	{
+		static inline constexpr REL::Version       min_version{ SKSE::RUNTIME_SSE_1_7_99 };
+		static inline constexpr REL::VariantOffset offset{ 0, 0x268, 0 };
+
+		static inline constexpr Signature signature{ "E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??" };
 	};
 
 	struct AdvanceTime_Sleep
@@ -214,7 +227,8 @@ namespace Decay
 	{
 		SKSE::AllocTrampoline(42);
 		stl::install_hook<AdvanceTime_Main>();
-		stl::install_hook<AdvanceTime_FastTravel>();
+		stl::install_hook<AdvanceTime_FastTravelPre1799>();
+		stl::install_hook<AdvanceTime_FastTravel1799>();
 		stl::install_hook<AdvanceTime_Sleep>();
 
 		stl::install_hook<StatsMenu_ProcessMessage>();

@@ -355,6 +355,21 @@ namespace Decay
 		return it != customSkillConfigs.end() ? &it->second : nullptr;
 	}
 
+	const SkillUsage* DecayTracker::FindSkillUsage(std::string_view skillId) const noexcept
+	{
+		for (int i = 0; i < Skill::kTotal; ++i) {
+			if (clib_util::string::iequals(skillId, PlayerSkillData::DEFAULT_SKILL_NAMES[i])) {
+				return skillUsages[i].GetSkill() ? &skillUsages[i] : nullptr;
+			}
+		}
+		for (const auto& [customId, usage] : customSkillUsages) {
+			if (clib_util::string::iequals(skillId, customId)) {
+				return usage.GetSkill() ? &usage : nullptr;
+			}
+		}
+		return nullptr;
+	}
+
 	std::vector<std::string> DecayTracker::GetCustomSkillIds() const
 	{
 		std::vector<std::string> ids;

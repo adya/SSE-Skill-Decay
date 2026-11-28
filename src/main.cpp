@@ -1,3 +1,4 @@
+#include "CharacterMenuSupport.h"
 #include "DecayTracker.h"
 #include "Hooks.h"
 #include "MCPMenu.h"
@@ -15,6 +16,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_message)
 			nullptr);
 		Decay::Install();
 		Decay::DecayTracker::Register();
+		Decay::CharacterMenuSupport::Register();
 		break;
 	case SKSE::MessagingInterface::kDataLoaded:
 		Decay::DecayTracker::GetInstance().LoadDefaultSkills();

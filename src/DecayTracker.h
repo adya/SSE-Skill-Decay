@@ -51,6 +51,9 @@ namespace Decay
 
 		std::vector<std::string> GetCustomSkillIds() const;
 
+		/// Usage of a default or custom skill, matched ignoring case. nullptr if the skill isn't tracked.
+		const SkillUsage* FindSkillUsage(std::string_view skillId) const noexcept;
+
 		/// Checks whether any INI sets the key in its [All] section.
 		bool IsForced(const char* key) const noexcept { return forcedKeys.contains(key); }
 
