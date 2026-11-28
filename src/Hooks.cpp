@@ -85,7 +85,7 @@ namespace Decay
 
 			if (msg.type == RE::UI_MESSAGE_TYPE::kUpdate) {
 				if (auto movie = menu->uiMovie; movie) {
-					const auto&                        runtimeData = menu->GetRuntimeData();
+					const auto&                       runtimeData = menu->GetRuntimeData();
 					const std::vector<RE::ActorValue> skillGroup(runtimeData.skillTrees.begin(), runtimeData.skillTrees.end());
 					DecayTracker::GetInstance().ApplyTint(movie.get(), skillGroup);
 

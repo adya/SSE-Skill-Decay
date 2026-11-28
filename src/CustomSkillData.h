@@ -26,7 +26,7 @@ namespace Decay
 			xpGlobal(xp),
 			xpNormalized(xpNormalized),
 			legendaryGlobal(legendary),
-			raceBonuses(std::move(raceBonuses)){};
+			raceBonuses(std::move(raceBonuses)) {};
 
 		std::string_view    GetName() const noexcept override;
 		int                 GetLevel() const noexcept override;
