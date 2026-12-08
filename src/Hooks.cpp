@@ -78,6 +78,7 @@ namespace Decay
 		static inline constexpr std::size_t index{ 0x4 };
 
 		static inline bool printed = false;
+		static inline bool logged = false;
 
 		static RE::UI_MESSAGE_RESULTS thunk(RE::StatsMenu* menu, RE::UIMessage& msg)
 		{
@@ -88,6 +89,11 @@ namespace Decay
 					const auto&                       runtimeData = menu->GetRuntimeData();
 					const std::vector<RE::ActorValue> skillGroup(runtimeData.skillTrees.begin(), runtimeData.skillTrees.end());
 					DecayTracker::GetInstance().ApplyTint(movie.get(), skillGroup);
+
+					if (!logged && !skillGroup.empty()) {
+						DecayTracker::GetInstance().LogSkillsMenu(skillGroup);
+						logged = true;
+					}
 
 					RE::GFxValue root;
 					// .AnimatingSkillTextInstance.SkillText5.ShortBar
@@ -109,6 +115,7 @@ namespace Decay
 				}
 			} else if (msg.type == RE::UI_MESSAGE_TYPE::kHide) {
 				printed = false;
+				logged = false;
 			}
 
 			return result;

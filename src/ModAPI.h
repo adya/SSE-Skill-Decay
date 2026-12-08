@@ -1,5 +1,6 @@
 #pragma once
 #include "../include/SkillDecay_API.h"
+#include "LegacyAPI.h"
 #include <memory>
 
 namespace Decay
@@ -9,16 +10,16 @@ namespace Decay
 		kSkillDecayInterface,
 	};
 
-	class DecayInterface : public SkillDecay::API
+	class DecayInterface : public LegacyAPI, public SkillDecay::API
 	{
 	private:
-		SkillDecay::InterfaceVersion version{ SkillDecay::InterfaceVersion::kV1 };
+		SkillDecay::InterfaceVersion version{ LEGACY_INTERFACE_VERSION };
 		DecayInterface(SkillDecay::InterfaceVersion version) :
 			version(version) {}
 		virtual ~DecayInterface() noexcept = default;
 
 	public:
-		static DecayInterface* GetSingleton(SkillDecay::InterfaceVersion version = SkillDecay::InterfaceVersion::kV1) noexcept
+		static DecayInterface* GetSingleton(SkillDecay::InterfaceVersion version = LEGACY_INTERFACE_VERSION) noexcept
 		{
 			static DecayInterface singleton(version);
 			return std::addressof(singleton);
@@ -49,5 +50,9 @@ namespace Decay
 
 		void UnregisterCustomSkill(const char* skillId) noexcept override;
 		bool IsCustomSkillRegistered(const char* skillId) noexcept override;
+
+		bool IsDecaying(const char* groupId, const char* skillId) noexcept override;
+		void DecaySkill(const char* groupId, const char* skillId, float decayXP, bool decayLevels) noexcept override;
+		void ResetDecay(const char* groupId, const char* skillId) noexcept override;
 	};
 }

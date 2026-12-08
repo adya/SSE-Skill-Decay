@@ -1,4 +1,5 @@
 #include "CharacterMenuSupport.h"
+#include "CustomSkillsSupport.h"
 #include "DecayTracker.h"
 #include "Hooks.h"
 #include "MCPMenu.h"
@@ -17,6 +18,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_message)
 		Decay::Install();
 		Decay::DecayTracker::Register();
 		Decay::CharacterMenuSupport::Register();
+		Decay::CustomSkillsSupport::Register();
 		break;
 	case SKSE::MessagingInterface::kDataLoaded:
 		Decay::DecayTracker::GetInstance().LoadDefaultSkills();
@@ -94,9 +96,12 @@ extern "C" DLLEXPORT void* SKSEAPI RequestPluginAPI(const SkillDecay::InterfaceV
 	logger::info("SkillDecay::RequestPluginAPI called, InterfaceVersion {}", static_cast<std::underlying_type<SkillDecay::InterfaceVersion>::type>(a_interfaceVersion));
 
 	switch (a_interfaceVersion) {
-	case SkillDecay::InterfaceVersion::kV1:
+	case Decay::LEGACY_INTERFACE_VERSION:
 		logger::info("SkillDecay::RequestPluginAPI returned the API singleton");
-		return api;
+		return static_cast<Decay::LegacyAPI*>(api);
+	case SkillDecay::InterfaceVersion::kV2:
+		logger::info("SkillDecay::RequestPluginAPI returned the API v2 singleton");
+		return static_cast<SkillDecay::API*>(api);
 	}
 
 	logger::info("SkillDecay::RequestPluginAPI requested the wrong interface version");

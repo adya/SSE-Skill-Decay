@@ -22,12 +22,7 @@ namespace Decay
 		if (!xpGlobal)
 			return 0.0f;
 
-		float xp = xpGlobal->value;
-		if (xpNormalized) {
-			float threshold = GetLevelThreshold();
-			return xp * threshold;
-		}
-		return xp;
+		return xpGlobal->value * GetLevelThreshold();
 	}
 
 	void CustomSkillData::SetXP(float xp) noexcept
@@ -37,12 +32,8 @@ namespace Decay
 
 		xp = std::max(0.0f, xp);
 
-		if (xpNormalized) {
-			if (float threshold = GetLevelThreshold(); threshold > 0) {
-				xpGlobal->value = xp / threshold;
-			}
-		} else {
-			xpGlobal->value = xp;
+		if (float threshold = GetLevelThreshold(); threshold > 0) {
+			xpGlobal->value = xp / threshold;
 		}
 	}
 

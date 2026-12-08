@@ -1,7 +1,15 @@
 #include "PlayerSkillData.h"
+#include "CLIBUtil/string.hpp"
 
 namespace Decay
 {
+	bool PlayerSkillData::IsDefaultSkill(std::string_view skillId) noexcept
+	{
+		return std::ranges::any_of(DEFAULT_SKILL_NAMES, [&](const char* name) {
+			return clib_util::string::iequals(name, skillId);
+		});
+	}
+
 	PlayerSkillData::PlayerSkillData(Skill skill) :
 		skill(skill),
 		avi(RE::ActorValueList::GetActorValueInfo(AV(skill)))

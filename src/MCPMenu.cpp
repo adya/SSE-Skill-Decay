@@ -48,6 +48,19 @@ namespace Decay::Menu
 			}
 		}
 
+		/// The "[skillId]" section that also applies to the skill of a "groupId:skillId" section.
+		/// As when settings are loaded, only the first skill with some ID has one.
+		std::optional<std::string> GetShortSection(const std::string& section)
+		{
+			if (section.find(':') == std::string::npos)
+				return std::nullopt;
+
+			const auto key = CustomSkillKey::FromName(section);
+			if (DecayTracker::GetInstance().FindFirstSkillKey(key.id) == key)
+				return key.id;
+			return std::nullopt;
+		}
+
 		/// Label of the setting with tooltip, followed by the notes about where the value comes from.
 		void Footer(const std::string& section, const char* key, const char* label, const char* tooltip)
 		{
@@ -55,10 +68,14 @@ namespace Decay::Menu
 			TextUnformatted(label);
 			Tooltip(tooltip);
 
-			if (UserSettings::Has(section, key)) {
+			const auto shortSection = GetShortSection(section);
+			if (UserSettings::Has(section, key) || (shortSection && UserSettings::Has(*shortSection, key))) {
 				SameLine();
 				if (SmallButton("Reset")) {
 					UserSettings::Remove(section, key);
+					if (shortSection) {
+						UserSettings::Remove(*shortSection, key);
+					}
 					Reload();
 				}
 				Tooltip("Removes the change made in this menu, restoring the value from other INIs or the default.");
@@ -319,7 +336,7 @@ namespace Decay::Menu
 			const auto& tracker = DecayTracker::GetInstance();
 
 			std::vector<std::string> skills(std::begin(PlayerSkillData::DEFAULT_SKILL_NAMES), std::begin(PlayerSkillData::DEFAULT_SKILL_NAMES) + Skill::kTotal);
-			for (const auto& skillId : tracker.GetCustomSkillIds()) {
+			for (const auto& skillId : tracker.GetCustomSkillNames()) {
 				skills.push_back(skillId);
 			}
 
@@ -404,9 +421,9 @@ namespace Decay::Menu
 			for (int i = 0; i < Skill::kTotal; ++i) {
 				StatusRow(PlayerSkillData::DEFAULT_SKILL_NAMES[i], tracker[static_cast<Skill>(i)]);
 			}
-			for (const auto& skillId : tracker.GetCustomSkillIds()) {
-				if (const auto usage = tracker.GetCustomSkillUsage(skillId)) {
-					StatusRow(skillId, *usage);
+			for (const auto& [key, skillData] : tracker.GetCustomSkills()) {
+				if (const auto usage = tracker.GetCustomSkillUsage(key)) {
+					StatusRow(key.GetName(), *usage);
 				}
 			}
 

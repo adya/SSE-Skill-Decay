@@ -12,19 +12,17 @@ namespace Decay
 
 		RE::TESGlobal* levelGlobal;
 		RE::TESGlobal* xpGlobal;
-		bool           xpNormalized;
 		RE::TESGlobal* legendaryGlobal;
 
 		std::map<RE::FormID, int> raceBonuses;
 
 		CustomSkillData() = delete;
-		CustomSkillData(std::string skillId, RE::ActorValue av, RE::ActorValueInfo* avi, RE::TESGlobal* level, RE::TESGlobal* xp, bool xpNormalized, RE::TESGlobal* legendary, std::map<RE::FormID, int>& raceBonuses) :
+		CustomSkillData(std::string skillId, RE::ActorValue av, RE::ActorValueInfo* avi, RE::TESGlobal* level, RE::TESGlobal* xp, RE::TESGlobal* legendary, std::map<RE::FormID, int>& raceBonuses) :
 			skillId(std::move(skillId)),
 			av(av),
 			avi(avi),
 			levelGlobal(level),
 			xpGlobal(xp),
-			xpNormalized(xpNormalized),
 			legendaryGlobal(legendary),
 			raceBonuses(std::move(raceBonuses)) {};
 

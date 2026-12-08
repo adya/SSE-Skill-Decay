@@ -23,6 +23,8 @@ using Skill = RE::PlayerCharacter::PlayerSkills::Data::Skill;
 #define Player RE::PlayerCharacter::GetSingleton()
 #define AV(skill) static_cast<RE::ActorValue>(skill + 6)
 #define SkillName(skill) RE::ActorValueList::GetActorValueName(AV(skill))
+#define Inc(skill) \
+	skill = static_cast<Skill>(static_cast<std::underlying_type_t<Skill>>(skill) + 1)
 
 namespace Decay
 {

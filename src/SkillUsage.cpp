@@ -323,14 +323,14 @@ namespace Decay
 	}
 	void SkillUsage::UpdateBaselineLevel()
 	{
-		if (!Player || !Player->GetRace()) {
+		if (decay.baselineLevelOffset != -1 || !Player || !Player->GetRace()) {
 			return;
 		}
 
+		int maxBonus = 0;
 		for (const auto& boost : Player->GetRace()->data.skillBoosts) {
-			if (decay.baselineLevelOffset < 0 && boost.bonus > decay.baselineLevelOffset) {
-				decay.baselineLevelOffset = boost.bonus;
-			}
+			maxBonus = std::max(maxBonus, static_cast<int>(boost.bonus));
 		}
+		decay.baselineLevelOffset = maxBonus;
 	}
 }

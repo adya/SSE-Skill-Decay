@@ -191,6 +191,8 @@ target_include_directories(
     PRIVATE
         ${CMAKE_CURRENT_BINARY_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomSkills
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/DecayTracker
         ${CLIB_UTIL_INCLUDE_DIRS}
 		${SKSE_HOOKING_INCLUDE_DIR}
         ${SKSE_MCP_INCLUDE_DIRS}

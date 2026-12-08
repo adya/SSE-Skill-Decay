@@ -1,4 +1,7 @@
 #include "ModAPI.h"
+#include "CLIBUtil/string.hpp"
+#include "API/Messages.h"
+#include "CustomSkillsSupport.h"
 #include "DecayTracker.h"
 
 namespace Decay
@@ -7,13 +10,23 @@ namespace Decay
 	{
 		std::optional<Skill> ToSkillFromName(const char* skillId) noexcept
 		{
-			const std::string lower = skillId;
 			for (int i = 0; i < Skill::kTotal; ++i) {
-				if (lower == std::string(PlayerSkillData::DEFAULT_SKILL_NAMES[i])) {
+				if (clib_util::string::iequals(skillId, PlayerSkillData::DEFAULT_SKILL_NAMES[i])) {
 					return static_cast<Skill>(i);
 				}
 			}
 			return std::nullopt;
+		}
+
+		/// Usage of the custom skill. Without a group, it's the first skill with this ID.
+		SkillUsage* FindCustomSkillUsage(const char* groupId, const char* skillId) noexcept
+		{
+			auto& tracker = DecayTracker::GetInstance();
+			if (groupId && *groupId)
+				return tracker.GetCustomSkillUsage({ groupId, skillId });
+
+			const auto key = tracker.FindFirstSkillKey(skillId);
+			return key ? tracker.GetCustomSkillUsage(*key) : nullptr;
 		}
 	}
 
@@ -41,11 +54,16 @@ namespace Decay
 
 	bool DecayInterface::IsDecaying(const char* skillId) noexcept
 	{
+		return IsDecaying(nullptr, skillId);
+	}
+
+	bool DecayInterface::IsDecaying(const char* groupId, const char* skillId) noexcept
+	{
 		if (!skillId)
 			return false;
 		if (const auto skill = ToSkillFromName(skillId))
 			return IsDecaying(*skill);
-		if (const auto* usage = DecayTracker::GetInstance().GetCustomSkillUsage(skillId))
+		if (const auto* usage = FindCustomSkillUsage(groupId, skillId))
 			return usage->IsDecaying();
 		return false;
 	}
@@ -64,13 +82,18 @@ namespace Decay
 
 	void DecayInterface::DecaySkill(const char* skillId, float decayXP, bool decayLevels) noexcept
 	{
+		DecaySkill(nullptr, skillId, decayXP, decayLevels);
+	}
+
+	void DecayInterface::DecaySkill(const char* groupId, const char* skillId, float decayXP, bool decayLevels) noexcept
+	{
 		if (!skillId)
 			return;
 		if (const auto skill = ToSkillFromName(skillId)) {
 			DecaySkill(*skill, decayXP, decayLevels);
 			return;
 		}
-		if (auto* usage = DecayTracker::GetInstance().GetCustomSkillUsage(skillId))
+		if (auto* usage = FindCustomSkillUsage(groupId, skillId))
 			usage->DecaySkill(decayXP, decayLevels);
 	}
 
@@ -88,83 +111,44 @@ namespace Decay
 
 	void DecayInterface::ResetDecay(const char* skillId) noexcept
 	{
+		ResetDecay(nullptr, skillId);
+	}
+
+	void DecayInterface::ResetDecay(const char* groupId, const char* skillId) noexcept
+	{
 		if (!skillId)
 			return;
 		if (const auto skill = ToSkillFromName(skillId)) {
 			ResetDecay(*skill);
 			return;
 		}
-		if (auto* usage = DecayTracker::GetInstance().GetCustomSkillUsage(skillId))
+		if (auto* usage = FindCustomSkillUsage(groupId, skillId))
 			usage->ResetDecay();
 	}
 
 	bool DecayInterface::RegisterCustomSkill(
 		const char*                       skillId,
-		RE::ActorValue                    av,
-		RE::ActorValueInfo*               avi,
-		RE::TESGlobal*                    levelGlobal,
-		RE::TESGlobal*                    xpGlobal,
-		bool                              xpNormalized,
-		RE::TESGlobal*                    legendaryGlobal,
-		const std::pair<RE::FormID, int>* raceBonuses,
-		size_t                            raceBonusesCount) noexcept
+		RE::ActorValue,
+		RE::ActorValueInfo*,
+		RE::TESGlobal*,
+		RE::TESGlobal*,
+		bool,
+		RE::TESGlobal*,
+		const std::pair<RE::FormID, int>*,
+		size_t) noexcept
 	{
-		if (!skillId || skillId[0] == '\0') {
-			return false;
-		}
-
-		if (!levelGlobal || !xpGlobal) {
-			logger::error("Failed to register custom skill '{}': Level and XP globals are required.", skillId);
-			return false;
-		}
-		if (!avi || !avi->skill) {
-			logger::error("Failed to register custom skill '{}': ActorValueInfo with valid skill info is required.", skillId);
-			return false;
-		}
-
-		if (PlayerSkillData::IsDefaultSkill(skillId)) {
-			logger::error("Cannot register custom skill '{}' because it conflicts with default skill names.", skillId);
-			return false;
-		}
-
-		auto& tracker = DecayTracker::GetInstance();
-
-		std::map<RE::FormID, int> raceBonusesMap{};
-
-		if (raceBonuses && raceBonusesCount > 0) {
-			for (size_t i = 0; i < raceBonusesCount; ++i) {
-				raceBonusesMap[raceBonuses[i].first] = raceBonuses[i].second;
-			}
-		}
-
-		tracker.RegisterCustomSkill(
-			skillId, av, avi,
-			levelGlobal, xpGlobal, xpNormalized, legendaryGlobal,
-			raceBonusesMap);
-
-		logger::info("Registered custom skill '{}':", skillId);
-		logger::info("\tUses {} XP values;", xpNormalized ? "normalized" : "absolute");
-		logger::info("\tImproveMult: {:.3f}; ImproveOffset: {:.3f}", avi->skill->improveMult, avi->skill->improveOffset);
-		logger::info("\t{} legendary level bonuses;", legendaryGlobal ? "Supports" : "Doesn't support");
-		logger::info("\t{} race bonuses;", raceBonusesCount > 0 ? "Supports" : "Doesn't support");
-		return true;
+		logger::warn("Skill '{}' was not registered: registering custom skills through the Skill Decay API is no longer supported. Please update Custom Skills Framework.", skillId ? skillId : "");
+		return false;
 	}
 
 	void DecayInterface::UnregisterCustomSkill(const char* skillId) noexcept
 	{
-		if (!skillId || skillId[0] == '\0')
-			return;
-		if (PlayerSkillData::IsDefaultSkill(skillId))
-			return;
-		DecayTracker::GetInstance().UnregisterCustomSkill(skillId);
+		logger::warn("Skill '{}' was not unregistered: unregistering custom skills through the Skill Decay API is no longer supported. Please update Custom Skills Framework.", skillId ? skillId : "");
 	}
 
 	bool DecayInterface::IsCustomSkillRegistered(const char* skillId) noexcept
 	{
-		if (!skillId || skillId[0] == '\0')
-			return false;
-		if (PlayerSkillData::IsDefaultSkill(skillId))
-			return false;
-		return DecayTracker::GetInstance().IsCustomSkillRegistered(skillId);
+		logger::warn("Skill '{}' is reported as not registered: checking custom skills through the Skill Decay API is no longer supported. Please update Custom Skills Framework.", skillId ? skillId : "");
+		return false;
 	}
 }

@@ -14,15 +14,8 @@ namespace Decay
 			"VampirePerks", "WerewolfPerks"  // Even though Vampire and Werewolf skills are not decayable, we still consider them default skills.
 		};
 
-		constexpr static bool IsDefaultSkill(std::string_view skillId) noexcept
-		{
-			for (const auto& name : DEFAULT_SKILL_NAMES) {
-				if (name == skillId) {
-					return true;
-				}
-			}
-			return false;
-		}
+		/// Compares case-insensitively, the same way skill IDs and INI sections are matched.
+		static bool IsDefaultSkill(std::string_view skillId) noexcept;
 
 		Skill               skill;
 		RE::ActorValueInfo* avi;

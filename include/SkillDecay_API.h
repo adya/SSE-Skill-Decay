@@ -7,17 +7,12 @@ namespace SkillDecay
 	/// Available interface versions.
 	enum class InterfaceVersion : uint8_t
 	{
-		kV1
+		kV2 = 2
 	};
 
 	class API
 	{
 	public:
-		/// <summary>
-		/// A shared instance that will be captured through RegisterListener call.
-		/// </summary>
-		static inline API* instance;
-
 		/// <summary>
 		/// Checks whether the specified skill is currently decaying.
 		/// </summary>
@@ -34,11 +29,12 @@ namespace SkillDecay
 
 		/// <summary>
 		/// Checks whether the specified custom skill is currently decaying.
-		/// If skillId matches a default skill name (case-insensitive), returns decay status of that skill.
+		/// If skillId matches a default skill name, returns decay status of that skill and ignores groupId.
 		/// </summary>
+		/// <param name="groupId">Group of the custom skill, which is the name of its Custom Skills Framework config without extension. If nullptr or empty, the first skill with this ID is used.</param>
 		/// <param name="skillId">Custom skill identifier or default skill name</param>
-		/// <returns>Flag indicating whether the skill is currently decaying</returns>
-		virtual bool IsDecaying(const char* skillId) noexcept = 0;
+		/// <returns>Flag indicating whether the skill is currently decaying. False if the skill is not known.</returns>
+		virtual bool IsDecaying(const char* groupId, const char* skillId) noexcept = 0;
 
 		/// <summary>
 		/// Applies decay to a specified skill, reducing its XP and optionally its levels.
@@ -58,12 +54,14 @@ namespace SkillDecay
 
 		/// <summary>
 		/// Applies decay to a specified custom skill, reducing its XP and optionally its levels.
-		/// If skillId matches a default skill name (case-insensitive), decays that skill instead.
+		/// If skillId matches a default skill name, decays that skill instead and ignores groupId.
+		/// Does nothing if the skill is not known.
 		/// </summary>
+		/// <param name="groupId">Group of the custom skill, which is the name of its Custom Skills Framework config without extension. If nullptr or empty, the first skill with this ID is used.</param>
 		/// <param name="skillId">Custom skill identifier or default skill name</param>
 		/// <param name="decayXP">The amount of XP to subtract from the skill.</param>
 		/// <param name="decayLevels">If true and decayXP is larger than the skill's current XP, skill level will be reduced and remaining decayXP subtracted.</param>
-		virtual void DecaySkill(const char* skillId, float decayXP, bool decayLevels) noexcept = 0;
+		virtual void DecaySkill(const char* groupId, const char* skillId, float decayXP, bool decayLevels) noexcept = 0;
 
 		/// <summary>
 		/// Resets decaying state of a specified skill, preventing it from decaying until it is applied again.
@@ -83,105 +81,26 @@ namespace SkillDecay
 
 		/// <summary>
 		/// Resets decaying state of a specified custom skill, preventing it from decaying until it is applied again.
-		/// If skillId matches a default skill name (case-insensitive), resets that skill instead.
+		/// If skillId matches a default skill name, resets that skill instead and ignores groupId.
 		///
-		/// If the skill is not currently decaying, this function does nothing.
+		/// If the skill is not currently decaying or not known, this function does nothing.
 		/// </summary>
+		/// <param name="groupId">Group of the custom skill, which is the name of its Custom Skills Framework config without extension. If nullptr or empty, the first skill with this ID is used.</param>
 		/// <param name="skillId">Custom skill identifier or default skill name</param>
-		virtual void ResetDecay(const char* skillId) noexcept = 0;
-
-		/// <summary>
-		/// Registers a custom skill for decay tracking using TESGlobal variables.
-		///
-		/// IMPORTANT: Registration will FAIL if skillId matches any default skill name:
-		/// OneHanded, TwoHanded, Archery, Block, Smithing, HeavyArmor, LightArmor,
-		/// Pickpocket, Lockpicking, Sneak, Alchemy, Speech, Alteration, Conjuration,
-		/// Destruction, Illusion, Restoration, Enchanting.
-		///
-		/// WerewolfPerks and VampirePerks are also reserved and cannot be used as skillIds.
-		///
-		/// BEHAVIOR:
-		/// - SkillDecay READs from levelGlobal, xpGlobal, and legendaryGlobal to track usage
-		/// - SkillDecay WRITEs to levelGlobal and xpGlobal when decay occurs
-		/// - Skill improvement curve is derived from avi->skill->improveMult and avi->skill->improveOffset using default game formula.
-		/// </summary>
-		/// <param name="skillId">Unique identifier for the custom skill. Must not be null or empty. Must not match a default skill name.</param>
-		/// <param name="av">ActorValue associated with the custom skill</param>
-		/// <param name="avi">ActorValueInfo for the custom skill. Must not be nullptr and must have valid skill info (avi->skill != nullptr).</param>
-		/// <param name="levelGlobal">TESGlobal storing current skill level. Must not be nullptr.</param>
-		/// <param name="xpGlobal">TESGlobal storing current skill XP. Must not be nullptr.</param>
-		/// <param name="xpNormalized">If true, xpGlobal contains 0-1 progress; if false, absolute XP.</param>
-		/// <param name="legendaryGlobal">Optional TESGlobal for legendary level counter. Can be nullptr.</param>
-		/// <param name="raceBonuses">Optional array of race FormID to skill bonus pairs. Can be nullptr.</param>
-		/// <param name="raceBonusesCount">Number of entries in raceBonuses array. Ignored if raceBonuses is nullptr.</param>
-		/// <returns>True if registration succeeded, otherwise false</returns>
-		virtual bool RegisterCustomSkill(
-			const char*                       skillId,
-			RE::ActorValue                    av,
-			RE::ActorValueInfo*               avi,
-			RE::TESGlobal*                    levelGlobal,
-			RE::TESGlobal*                    xpGlobal,
-			bool                              xpNormalized,
-			RE::TESGlobal*                    legendaryGlobal,
-			const std::pair<RE::FormID, int>* raceBonuses,
-			size_t                            raceBonusesCount) noexcept = 0;
-
-		/// <summary>
-		/// Unregisters a custom skill, stopping decay tracking.
-		/// Safe to call even if skillId is not registered.
-		/// Does nothing if skillId matches a default skill name.
-		/// </summary>
-		/// <param name="skillId">The skill identifier to unregister</param>
-		virtual void UnregisterCustomSkill(const char* skillId) noexcept = 0;
-
-		/// <summary>
-		/// Checks if a custom skill is currently registered.
-		/// Returns false if skillId matches a default skill name.
-		/// </summary>
-		/// <param name="skillId">The skill identifier to check</param>
-		/// <returns>True if the custom skill is registered (not a default skill)</returns>
-		virtual bool IsCustomSkillRegistered(const char* skillId) noexcept = 0;
+		virtual void ResetDecay(const char* groupId, const char* skillId) noexcept = 0;
 	};
 
 	/// <summary>
-	/// Registers SKSE messaging listener to obtain the API instance from SkillDecay plugin.
-	/// The API instance is emitted by SkillDecay at kPostLoad time, so make sure to RegisterListener before that.
+	/// Asks SkillDecay for API. Must be called after all plugins are loaded.
 	/// </summary>
-	inline void RegisterListener()
+	/// <returns>nullptr if SkillDecay is not installed or too old.</returns>
+	inline API* RequestAPI()
 	{
-		SKSE::GetMessagingInterface()->RegisterListener(
-			"SkillDecay",
-			[](auto msg) {
-				if (auto api = reinterpret_cast<SkillDecay::API*>(msg->data)) {
-					API::instance = api;
-					logger::info("Registered SkillDecay.");
-				}
-			});
-	}
-
-	inline bool RegisterCustomSkill(
-		const char*                       skillId,
-		RE::ActorValue                    av,
-		RE::ActorValueInfo*               avi,
-		RE::TESGlobal*                    levelGlobal,
-		RE::TESGlobal*                    xpGlobal,
-		bool                              xpNormalized,
-		RE::TESGlobal*                    legendaryGlobal,
-		const std::pair<RE::FormID, int>* raceBonuses,
-		size_t                            raceBonusesCount)
-	{
-		if (API::instance) {
-			return API::instance->RegisterCustomSkill(
-				skillId,
-				av,
-				avi,
-				levelGlobal,
-				xpGlobal,
-				xpNormalized,
-				legendaryGlobal,
-				raceBonuses,
-				raceBonusesCount);
+		const auto plugin = REX::W32::GetModuleHandleW(L"SkillDecay.dll");
+		if (!plugin) {
+			return nullptr;
 		}
-		return false;
+		const auto request = reinterpret_cast<void* (*)(InterfaceVersion)>(REX::W32::GetProcAddress(plugin, "RequestPluginAPI"));
+		return request ? static_cast<API*>(request(InterfaceVersion::kV2)) : nullptr;
 	}
 }
