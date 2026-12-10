@@ -145,6 +145,9 @@ namespace Decay
 		void MarkDecaying(const RE::Calendar* calendar);
 		void Decay(const RE::Calendar*);
 
+		/// Saves current level and XP, which later practice is compared with.
+		void RememberProgress();
+
 		int   GetStartingLevel() const;
 		int   GetDecayTargetLevel() const;
 		float GetDifficultyMult() const;

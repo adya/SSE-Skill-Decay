@@ -44,6 +44,10 @@ namespace Decay
 			SetUsed(calendar);
 			state = State::kUsed;
 		} else {
+			// Something else may have lowered the skill (console, API, another mod). Practice continues from there.
+			if (skill->GetLevel() < lastKnownLevel || skill->GetXP() < lastKnownXP) {
+				RememberProgress();
+			}
 			if (IsStale(calendar)) {
 				MarkDecaying(calendar);
 			}
@@ -62,19 +66,28 @@ namespace Decay
 	{
 		assert(skill);
 
-		auto level = skill->GetLevel();
-		auto xp = skill->GetXP();
-		return level > lastKnownLevel || ((xp - lastKnownXP) > 0.5f);  // 0.5f to make sure that we only count proper XP gains (at least +1)
+		const auto level = skill->GetLevel();
+		return skill->GetLegendaryLevel() > lastKnownLegendaryLevel ||
+		       level > lastKnownLevel ||
+		       // XP of different levels can't be compared. 0.5f to make sure that we only count proper XP gains (at least +1)
+		       (level == lastKnownLevel && skill->GetXP() - lastKnownXP > 0.5f);
+	}
+
+	void SkillUsage::RememberProgress()
+	{
+		assert(skill);
+		lastKnownLevel = skill->GetLevel();
+		lastKnownXP = skill->GetXP();
 	}
 
 	void SkillUsage::SetUsed(const RE::Calendar* calendar)
 	{
 		assert(skill);
-		lastKnownLevel = skill->GetLevel();
-		lastKnownXP = skill->GetXP();
+		RememberProgress();
 		int legLevel = skill->GetLegendaryLevel();
 		if (legLevel > lastKnownLegendaryLevel) {
-			lastKnownHighestLevel = GetStartingLevel();
+			// The skill was reset, or it's already legendary when first tracked.
+			lastKnownHighestLevel = std::max(GetStartingLevel(), lastKnownLevel);
 		} else {
 			lastKnownHighestLevel = std::max(lastKnownHighestLevel, lastKnownLevel);
 		}
@@ -158,8 +171,7 @@ namespace Decay
 			elapsedDays -= step;
 		}
 
-		lastKnownLevel = skill->GetLevel();
-		lastKnownXP = skill->GetXP();
+		RememberProgress();
 	}
 
 	void SkillUsage::DecaySkill(float& decayXPAmount, bool decayLevels)
