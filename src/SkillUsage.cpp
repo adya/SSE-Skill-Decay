@@ -203,7 +203,7 @@ namespace Decay
 			float level = skill->GetLevel();
 			float target = GetDecayTargetLevel();
 
-			float ratio = target < level ? 1.0f : level / target;
+			float ratio = target > level ? 1.0f : level / target;
 
 			constexpr float difficultyMults[] = {
 				3.0f,   // Novice
@@ -220,7 +220,7 @@ namespace Decay
 
 			auto days = std::pow(std::max(1.0f, gracePeriodBase), 0.75f);
 
-			return std::max(1.0f, days) * 24.0f * GetLegendaryMult();
+			return std::max(1.0f, days) * 24.0f;
 		} else {
 			return decay.gracePeriod * GetTimescaleRatio();
 		}
