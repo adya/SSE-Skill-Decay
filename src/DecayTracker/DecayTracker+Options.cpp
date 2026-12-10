@@ -7,115 +7,67 @@
 
 namespace Decay
 {
-	struct PartialDecayConfig
+	/// Adds all INIs to `ini` in the order of their priority, so that keys of later files replace those of earlier ones.
+	void MergeConfigs(CSimpleIniA& ini)
 	{
-		std::optional<float>      gracePeriod;
-		std::optional<float>      interval;
-		std::optional<int>        baselineLevelOffset;
-		std::optional<int>        levelOffset;
-		std::optional<float>      difficultyMult;
-		std::optional<int>        difficultyOverride;
-		std::optional<float>      damping;
-		std::optional<float>      legendarySkillDamping;
-		std::optional<int>        levelCap;
-		std::optional<float>      minDaysPerLevel;
-		std::optional<float>      maxDaysPerLevel;
-		std::optional<RE::GColor> decayTint;
-		std::optional<RE::GColor> normalTint;
-		std::optional<bool>       scaleWithTimescale;
+		auto files = clib_util::distribution::get_configs_paths(R"(Data\SKSE\Plugins\SkillDecay)");
+		std::erase_if(files, [](const auto& path) { return path.filename() == UserSettings::FILE_NAME; });
 
-		void ApplyTo(DecayConfig& config) const
-		{
-			if (gracePeriod.has_value()) {
-				config.gracePeriod = gracePeriod.value();
-			}
-			if (interval.has_value()) {
-				config.interval = interval.value();
-			}
-			if (baselineLevelOffset.has_value()) {
-				config.baselineLevelOffset = baselineLevelOffset.value();
-			}
-			if (levelOffset.has_value()) {
-				config.levelOffset = levelOffset.value();
-			}
-			if (difficultyMult.has_value()) {
-				config.difficultyMult = difficultyMult.value();
-			}
-			if (difficultyOverride.has_value()) {
-				config.difficultyOverride = difficultyOverride.value();
-			}
-			if (damping.has_value()) {
-				config.damping = damping.value();
-			}
-			if (legendarySkillDamping.has_value()) {
-				config.legendarySkillDamping = legendarySkillDamping.value();
-			}
-			if (levelCap.has_value()) {
-				config.levelCap = levelCap.value();
-			}
-			if (minDaysPerLevel.has_value()) {
-				config.minDaysPerLevel = minDaysPerLevel.value();
-			}
-			if (maxDaysPerLevel.has_value()) {
-				config.maxDaysPerLevel = maxDaysPerLevel.value();
-			}
-			if (decayTint.has_value()) {
-				config.decayTint = decayTint.value();
-			}
-			if (normalTint.has_value()) {
-				config.normalTint = normalTint.value();
-			}
-			if (scaleWithTimescale.has_value()) {
-				config.scaleWithTimescale = scaleWithTimescale.value();
-			}
-		}
-	};
-
-	void ReadTints(const CSimpleIniA& ini, const char* section, PartialDecayConfig& config)
-	{
-		std::string color = ini.GetValue(section, "cDecayTint", "");
-
-		if (!color.empty()) {
-			config.decayTint = clib_util::string::to_color(color);
+		if (files.empty()) {
+			logger::info(R"(No configs found in Data\SKSE\Plugins\SkillDecay\ folder. Default options will be used.)");
 		}
 
-		color = ini.GetValue(section, "cTint", "");
+		std::filesystem::path legacyConfigPath = R"(Data\SKSE\Plugins\SkillDecay.ini)";
+		if (std::filesystem::exists(legacyConfigPath)) {
+			files.insert(files.begin(), legacyConfigPath);  // Legacy config is a fallback for the others.
+		}
 
-		if (!color.empty()) {
-			config.normalTint = clib_util::string::to_color(color);
+		// Changes made in the in-game menu take priority, so they are loaded last.
+		if (const auto menuPath = UserSettings::GetPath(); std::filesystem::exists(menuPath)) {
+			files.push_back(menuPath);
+		}
+
+		logger::info("{} matching inis found", files.size());
+
+		for (const auto& path : files) {
+			logger::info("\tINI : {}", path.string());
+			if (ini.LoadFile(path.c_str()) < 0) {
+				logger::error("Failed to read {}", path.string());
+			}
 		}
 	}
 
-	void ReadSettings(const CSimpleIniA& ini, const char* section, PartialDecayConfig& config)
+	/// Replaces tints of the config with those that the section defines.
+	void ReadTints(const CSimpleIniA& ini, const char* section, DecayConfig& config)
 	{
-		if (!ini.SectionExists(section)) {
-			return;
-		}
+		const auto read = [&](const char* key, RE::GColor& color) {
+			if (const std::string value = ini.GetValue(section, key, ""); !value.empty()) {
+				color = clib_util::string::to_color(value).value_or(color);
+			}
+		};
 
-		if (ini.KeyExists(section, "fDecayGracePeriod"))
-			config.gracePeriod = ini.GetDoubleValue(section, "fDecayGracePeriod");
-		if (ini.KeyExists(section, "fDecayInterval"))
-			config.interval = ini.GetDoubleValue(section, "fDecayInterval");
-		if (ini.KeyExists(section, "iDecayLevelOffset"))
-			config.levelOffset = ini.GetLongValue(section, "iDecayLevelOffset");
-		if (ini.KeyExists(section, "iBaselineLevelOffset"))
-			config.baselineLevelOffset = ini.GetLongValue(section, "iBaselineLevelOffset");
-		if (ini.KeyExists(section, "fDecayXPDamping"))
-			config.damping = ini.GetDoubleValue(section, "fDecayXPDamping");
-		if (ini.KeyExists(section, "fDecayXPDifficultyMult"))
-			config.difficultyMult = ini.GetDoubleValue(section, "fDecayXPDifficultyMult");
-		if (ini.KeyExists(section, "iDecayLevelCap"))
-			config.levelCap = ini.GetLongValue(section, "iDecayLevelCap");
-		if (ini.KeyExists(section, "fLegendarySkillXPDamping"))
-			config.legendarySkillDamping = ini.GetDoubleValue(section, "fLegendarySkillXPDamping");
-		if (ini.KeyExists(section, "fMinDaysPerLevel"))
-			config.minDaysPerLevel = ini.GetDoubleValue(section, "fMinDaysPerLevel");
-		if (ini.KeyExists(section, "fMaxDaysPerLevel"))
-			config.maxDaysPerLevel = ini.GetDoubleValue(section, "fMaxDaysPerLevel");
-		if (ini.KeyExists(section, "iDifficulty"))
-			config.difficultyOverride = ini.GetLongValue(section, "iDifficulty");
-		if (ini.KeyExists(section, "bScaleWithTimescale"))
-			config.scaleWithTimescale = ini.GetBoolValue(section, "bScaleWithTimescale");
+		read("cDecayTint", config.decayTint);
+		read("cTint", config.normalTint);
+	}
+
+	/// Replaces options of the config with those that the section defines.
+	void ReadSettings(const CSimpleIniA& ini, const char* section, DecayConfig& config)
+	{
+		const auto readFloat = [&](const char* key, float& value) { value = static_cast<float>(ini.GetDoubleValue(section, key, value)); };
+		const auto readInt = [&](const char* key, int& value) { value = static_cast<int>(ini.GetLongValue(section, key, value)); };
+
+		readFloat("fDecayGracePeriod", config.gracePeriod);
+		readFloat("fDecayInterval", config.interval);
+		readInt("iDecayLevelOffset", config.levelOffset);
+		readInt("iBaselineLevelOffset", config.baselineLevelOffset);
+		readFloat("fDecayXPDamping", config.damping);
+		readFloat("fDecayXPDifficultyMult", config.difficultyMult);
+		readInt("iDecayLevelCap", config.levelCap);
+		readFloat("fLegendarySkillXPDamping", config.legendarySkillDamping);
+		readFloat("fMinDaysPerLevel", config.minDaysPerLevel);
+		readFloat("fMaxDaysPerLevel", config.maxDaysPerLevel);
+		readInt("iDifficulty", config.difficultyOverride);
+		config.scaleWithTimescale = ini.GetBoolValue(section, "bScaleWithTimescale", config.scaleWithTimescale);
 		ReadTints(ini, section, config);
 	}
 
@@ -144,7 +96,6 @@ namespace Decay
 		}
 
 		config.difficultyOverride = std::min(config.difficultyOverride, 5);
-		// Every negative value means automatic, which is stored as -1.
 		config.baselineLevelOffset = std::max(config.baselineLevelOffset, -1);
 	}
 
@@ -172,102 +123,33 @@ namespace Decay
 	{
 		logger::info("{:*^30}", " OPTIONS ");
 
-		// Options that are not present in any INI must return to their defaults on reload.
-		trackingRate = DEFAULT_TRACKING_RATE;
-		logSkillUsage = false;
-		logStatsMenuTree = false;
-		forcedKeys.clear();
-		std::string tintPathList = DEFAULT_TINT_PATHS;
 		UserSettings::Load();
 
-		auto files = clib_util::distribution::get_configs_paths(R"(Data\SKSE\Plugins\SkillDecay)");
-		std::erase_if(files, [](const auto& path) { return path.filename() == UserSettings::FILE_NAME; });
+		CSimpleIniA ini{ true };  // UTF-8
+		MergeConfigs(ini);
 
-		std::map<std::string, PartialDecayConfig> configs{};
-		PartialDecayConfig                        defaultConfig{};    // no sections
-		PartialDecayConfig                        overwriteConfig{};  // [All]
-
-		for (auto skill = Skill::kOneHanded; skill < Skill::kTotal; Inc(skill)) {
-			configs[PlayerSkillData::DEFAULT_SKILL_NAMES[skill]] = PartialDecayConfig();
+		trackingRate = static_cast<float>(ini.GetDoubleValue("", "fTrackingRate", DEFAULT_TRACKING_RATE));
+		if (trackingRate <= 0) {
+			trackingRate = DEFAULT_TRACKING_RATE;
+		}
+		logSkillUsage = ini.GetBoolValue("", "bLogSkillUsage", false);
+		logStatsMenuTree = ini.GetBoolValue("", "bLogStatsMenuTree", false);
+		std::string tintPathList = ini.GetValue("", "sTintPaths", "");
+		if (tintPathList.empty()) {
+			tintPathList = DEFAULT_TINT_PATHS;
 		}
 
-		std::map<CustomSkillKey, PartialDecayConfig> customConfigs{};
-		for (const auto& [key, skillData] : customSkills) {
-			customConfigs[key] = PartialDecayConfig();
-		}
-		// Skills that don't decay still need their tint.
-		for (const auto& key : CustomSkillsSupport::GetMenuSkillKeys()) {
-			customConfigs.try_emplace(key);
-		}
-
-		if (files.empty()) {
-			logger::info(R"(No configs found in Data\SKSE\Plugins\SkillDecay\ folder. Default options will be used.)");
-		}
-
-		std::filesystem::path legacyConfigPath = R"(Data\SKSE\Plugins\SkillDecay.ini)";
-		if (std::filesystem::exists(legacyConfigPath)) {
-			files.push_back(legacyConfigPath);  // Support legacy config.
-		}
-
-		// Changes made in the in-game menu take priority, so they are loaded last.
-		if (const auto menuPath = UserSettings::GetPath(); std::filesystem::exists(menuPath)) {
-			files.push_back(menuPath);
-		}
-
-		logger::info("{} matching inis found", files.size());
-
-		for (const auto& path : files) {
-			logger::info("\tINI : {}", path.string());
-
-			CSimpleIniA ini{};
-			ini.SetUnicode();
-			ini.SetMultiKey(false);
-
-			if (ini.LoadFile(path.c_str()) >= 0) {
-				float defaultTrackingRate = trackingRate;
-				trackingRate = ini.GetDoubleValue("", "fTrackingRate", trackingRate);
-				logSkillUsage = ini.GetBoolValue("", "bLogSkillUsage", logSkillUsage);
-				logStatsMenuTree = ini.GetBoolValue("", "bLogStatsMenuTree", logStatsMenuTree);
-				if (const std::string paths = ini.GetValue("", "sTintPaths", ""); !paths.empty()) {
-					tintPathList = paths;
-				}
-				if (trackingRate <= 0) {
-					trackingRate = defaultTrackingRate;
-				}
-
-				// Load default and overwrite global configs that will affect all skills.
-				ReadSettings(ini, "", defaultConfig);
-				ReadSettings(ini, "All", overwriteConfig);
-
-				CSimpleIniA::TNamesDepend keys;
-				ini.GetAllKeys("All", keys);
-				for (const auto& key : keys) {
-					forcedKeys.emplace(key.pItem);
-				}
-
-				for (auto& [section, config] : configs) {
-					ReadSettings(ini, section.c_str(), config);
-				}
-
-				// Both forms are read file by file, so that later files take priority whichever form they use.
-				for (auto& [key, config] : customConfigs) {
-					if (FindFirstSkillKey(key.id) == key) {
-						ReadSettings(ini, key.id.c_str(), config);
-					} else if (!PlayerSkillData::IsDefaultSkill(key.id)) {
-						// Tints of "[skillId]" apply to the skill in every group.
-						ReadTints(ini, key.id.c_str(), config);
-					}
-					if (!key.group.empty()) {
-						ReadSettings(ini, key.GetName().c_str(), config);
-					}
-				}
-			}
+		forcedKeys.clear();
+		CSimpleIniA::TNamesDepend allKeys;
+		ini.GetAllKeys("All", allKeys);
+		for (const auto& key : allKeys) {
+			forcedKeys.emplace(key.pItem);
 		}
 
 		tintPaths = TintPath::ParseList(tintPathList);
 
 		defaultOptions = DecayConfig();
-		defaultConfig.ApplyTo(defaultOptions);
+		ReadSettings(ini, "", defaultOptions);
 
 		DecayConfig defaultConfigs[Skill::kTotal] = {
 			/* One-Handed */ DecayConfig(),
@@ -299,10 +181,9 @@ namespace Decay
 			"Skill", "Grace Period", "Decay Duration", "Baseline Offset", "Extra Offset", "Difficulty", "Difficulty Mult", "Damping", "Legendary Damping", "Decay Cap", "Min Decay Days", "Max Decay Days", "Timescale");
 		for (auto skill = Skill::kOneHanded; skill < Skill::kTotal; Inc(skill)) {
 			auto config = defaultConfigs[skill];
-			defaultConfig.ApplyTo(config);
-			configs[PlayerSkillData::DEFAULT_SKILL_NAMES[skill]].ApplyTo(config);
-			configs.erase(PlayerSkillData::DEFAULT_SKILL_NAMES[skill]);
-			overwriteConfig.ApplyTo(config);
+			ReadSettings(ini, "", config);
+			ReadSettings(ini, PlayerSkillData::DEFAULT_SKILL_NAMES[skill], config);
+			ReadSettings(ini, "All", config);
 
 			ValidateConfig(config, defaultConfigs[skill]);
 
@@ -310,17 +191,35 @@ namespace Decay
 			LogSkillConfig(SkillName(skill), config);
 		}
 
-		if (!customConfigs.empty()) {
+		std::set<CustomSkillKey> customKeys{};
+		for (const auto& [key, skillData] : customSkills) {
+			customKeys.insert(key);
+		}
+		// Skills that don't decay still need their tint.
+		for (const auto& key : CustomSkillsSupport::GetMenuSkillKeys()) {
+			customKeys.insert(key);
+		}
+
+		if (!customKeys.empty()) {
 			logger::info("{:->16} | {:-^12} | {:-^14} | {:-^15} | {:-^12} | {:-^10} | {:-^15} | {:-^7} | {:-^17} | {:-^9} | {:-^14} | {:-^14} | {:-^10}",
 				"", "", "", "", "", "", "", "", "", "", "", "", "");
 		}
 
 		DecayConfig empty{};
-		for (const auto& [key, customConfig] : customConfigs) {
+		for (const auto& key : customKeys) {
 			DecayConfig config{};
-			defaultConfig.ApplyTo(config);
-			customConfig.ApplyTo(config);
-			overwriteConfig.ApplyTo(config);
+			ReadSettings(ini, "", config);
+			if (FindFirstSkillKey(key.id) == key) {
+				ReadSettings(ini, key.id.c_str(), config);
+			} else if (!PlayerSkillData::IsDefaultSkill(key.id)) {
+				// Tints of "[skillId]" apply to the skill in every group.
+				ReadTints(ini, key.id.c_str(), config);
+			}
+			// "[groupId:skillId]" is more specific, so it takes priority over "[skillId]".
+			if (!key.group.empty()) {
+				ReadSettings(ini, key.GetName().c_str(), config);
+			}
+			ReadSettings(ini, "All", config);
 
 			ValidateConfig(config, empty);
 
