@@ -61,8 +61,10 @@ namespace Decay
 		// Before that, skillData.level will remain at the last confirmed level, even if GetBaseAV's level is further.
 		if (level == skillData.level) {
 			skillData.level += mod;
-			skillData.levelThreshold = CalculateLevelThresholdXP(skillData.level);
 		}
+		// The game doesn't recalculate the threshold when the level is changed this way.
+		// It's the XP needed to finish the current level, hence the next one is passed.
+		skillData.levelThreshold = CalculateLevelThresholdXP(GetLevel() + 1);
 	}
 
 	RE::ActorValueInfo* PlayerSkillData::GetAVInfo() const noexcept

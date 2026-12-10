@@ -14,7 +14,7 @@ namespace Decay
 
 	float CustomSkillData::GetLevelThreshold() const noexcept
 	{
-		return CalculateLevelThresholdXP(GetLevel());
+		return CalculateLevelThresholdXP(GetLevel() + 1);  // XP needed to finish the current level.
 	}
 
 	float CustomSkillData::GetXP() const noexcept

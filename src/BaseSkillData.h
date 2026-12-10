@@ -42,6 +42,7 @@ namespace Decay
 		/// Gets ActorValueInfo of the associated Skill.
 		virtual RE::ActorValueInfo* GetAVInfo() const noexcept = 0;
 
+		/// XP needed to reach the level from the one below it.
 		inline float CalculateLevelThresholdXP(int level) const
 		{
 			if (const auto avi = GetAVInfo(); avi) {

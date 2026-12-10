@@ -153,9 +153,9 @@ namespace Decay
 			decayXPAmount = 0.0f;
 		} else {
 			decayXPAmount -= xp;
-			const float threshold = skill->CalculateLevelThresholdXP(level);
-			skill->SetXP(std::max(0.0f, threshold - 1));  // -1 to be safe, so that we won't end up in invalid state where xp == levelThreshold.
-			skill->ModLevel(-1);
+			const float threshold = skill->CalculateLevelThresholdXP(level);  // XP of the whole level below.
+			skill->ModLevel(-1);                                              // The level goes first, as XP of custom skills is relative to it.
+			skill->SetXP(std::max(0.0f, threshold - 1));                      // -1 to be safe, so that we won't end up in invalid state where xp == levelThreshold.
 
 			DecaySkill(decayXPAmount, decayLevels);
 		}
