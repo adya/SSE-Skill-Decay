@@ -13,6 +13,22 @@
 
 namespace Decay
 {
+	namespace
+	{
+		/// Mark of the update in the usage log.
+		const char* GetMark(SkillUsage::State state)
+		{
+			switch (state) {
+			case SkillUsage::State::kUsed:
+				return "↑";
+			case SkillUsage::State::kDecayed:
+				return "↓";
+			default:
+				return "-";
+			}
+		}
+	}
+
 	void DecayTracker::AdvanceTime(RE::Calendar* calendar)
 	{
 		if (!initialized)
@@ -476,23 +492,12 @@ namespace Decay
 		}
 
 		for (auto skill = Skill::kOneHanded; skill < Skill::kTotal; Inc(skill)) {
-			auto& usage = skillUsages[skill];
+			auto&      usage = skillUsages[skill];
+			const auto state = usage.Update(calendar);
 
-			std::string decayStatus = "-";
-
-			if (!usage.IsInitialized() || usage.WasUsed()) {
-				usage.SetUsed(calendar);
-				decayStatus = "↑";
-			} else if (usage.IsDecaying()) {
-				usage.Decay(calendar);
-				decayStatus = "↓";
-			} else if (usage.IsStale(calendar)) {
-				usage.MarkDecaying(calendar);
-				decayStatus = "-";
-			}
 			if (logSkillUsage) {
 				std::string levelInfo = std::format("{:^3}[{:^2}]", usage.GetSkill()->GetLevel(), usage.GetDecayCapLevel());
-				logger::info("[{:^13}] {} | {:^16} | {:^11} | {:^9.2f} | {:^8.2f}", timestamp, decayStatus, SkillName(skill), levelInfo, usage.GetSkill()->GetLevelThreshold(), usage.GetSkill()->GetXP());
+				logger::info("[{:^13}] {} | {:^16} | {:^11} | {:^9.2f} | {:^8.2f}", timestamp, GetMark(state), SkillName(skill), levelInfo, usage.GetSkill()->GetLevelThreshold(), usage.GetSkill()->GetXP());
 			}
 		}
 
@@ -502,20 +507,11 @@ namespace Decay
 		}
 
 		for (auto& [skillId, usage] : customSkillUsages) {
-			std::string decayStatus = "-";
-			if (!usage.IsInitialized() || usage.WasUsed()) {
-				usage.SetUsed(calendar);
-				decayStatus = "↑";
-			} else if (usage.IsDecaying()) {
-				usage.Decay(calendar);
-				decayStatus = "↓";
-			} else if (usage.IsStale(calendar)) {
-				usage.MarkDecaying(calendar);
-				decayStatus = "-";
-			}
+			const auto state = usage.Update(calendar);
+
 			if (logSkillUsage) {
 				std::string levelInfo = std::format("{:^3}[{:^2}]", usage.GetSkill()->GetLevel(), usage.GetDecayCapLevel());
-				logger::info("[{:^13}] {} | {:^16} | {:^11} | {:^9.2f} | {:^8.2f}", timestamp, decayStatus, skillId, levelInfo, usage.GetSkill()->GetLevelThreshold(), usage.GetSkill()->GetXP());
+				logger::info("[{:^13}] {} | {:^16} | {:^11} | {:^9.2f} | {:^8.2f}", timestamp, GetMark(state), skillId, levelInfo, usage.GetSkill()->GetLevelThreshold(), usage.GetSkill()->GetXP());
 			}
 		}
 
@@ -581,7 +577,7 @@ namespace Decay
 		       details::Write(a_interface, skill.lastKnownLegendaryLevel) &&
 		       details::Write(a_interface, skill.lastKnownHighestLevel) &&
 		       details::Write(a_interface, skill.isDecaying) &&
-		       details::Write(a_interface, skill.daysPassedSinceLastDecay);
+		       details::Write(a_interface, skill.daysPassedWhenLastUpdated);
 	}
 
 	bool Read(SKSE::SerializationInterface* a_interface, SkillUsage& skill)
@@ -592,7 +588,7 @@ namespace Decay
 		       details::Read(a_interface, skill.lastKnownLegendaryLevel) &&
 		       details::Read(a_interface, skill.lastKnownHighestLevel) &&
 		       details::Read(a_interface, skill.isDecaying) &&
-		       details::Read(a_interface, skill.daysPassedSinceLastDecay);
+		       details::Read(a_interface, skill.daysPassedWhenLastUpdated);
 	}
 
 	void DecayTracker::Register()

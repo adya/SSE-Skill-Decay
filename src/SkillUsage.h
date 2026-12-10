@@ -85,6 +85,14 @@ namespace Decay
 
 	struct SkillUsage
 	{
+		/// What an update did.
+		enum class State
+		{
+			kIdle,
+			kUsed,
+			kDecayed
+		};
+
 		void Init(BaseSkillData*, const DecayConfig&);
 		void Init(BaseSkillData*, DecayConfig&);
 		void Revert();
@@ -92,15 +100,13 @@ namespace Decay
 		/// Checks whether this SkillUsage has received at least one SetUsed() call.
 		bool IsInitialized() const;
 
-		bool WasUsed() const;
+		/// Brings the usage up to the current time: records practice, or decays the skill once its grace period is over.
+		State Update(const RE::Calendar* calendar);
+
 		void SetUsed(const RE::Calendar* calendar);
 		void ResetDecay();
 
-		bool IsStale(const RE::Calendar* calendar) const;
-
-		void MarkDecaying(const RE::Calendar* calendar);
 		bool IsDecaying() const;
-		void Decay(const RE::Calendar*);
 
 		/// Subtracts decayXPAmount recursively, decreasing skill level as needed.
 		void DecaySkill(float& decayXPAmount, bool decayLevels);
@@ -127,10 +133,17 @@ namespace Decay
 		/// Highest level achieved in this skill, used for relative decay cap when decayCap is negative.
 		int lastKnownHighestLevel = -1;
 
-		bool  isDecaying = false;
-		float daysPassedSinceLastDecay = 0;
+		bool isDecaying = false;
+
+		/// Days Passed up to which the time of the skill has been accounted for.
+		float daysPassedWhenLastUpdated = 0;
 
 		DecayConfig decay;
+
+		bool WasUsed() const;
+		bool IsStale(const RE::Calendar* calendar) const;
+		void MarkDecaying(const RE::Calendar* calendar);
+		void Decay(const RE::Calendar*);
 
 		int   GetStartingLevel() const;
 		int   GetDecayTargetLevel() const;

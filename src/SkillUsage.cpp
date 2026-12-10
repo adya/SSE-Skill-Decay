@@ -27,12 +27,35 @@ namespace Decay
 		lastKnownHighestLevel = -1;
 		lastKnownLegendaryLevel = 0;
 		isDecaying = false;
-		daysPassedSinceLastDecay = 0;
+		daysPassedWhenLastUpdated = 0;
 	}
 
 	bool SkillUsage::IsInitialized() const
 	{
 		return lastKnownLevel >= 0 && lastKnownXP >= 0;
+	}
+
+	SkillUsage::State SkillUsage::Update(const RE::Calendar* calendar)
+	{
+		assert(skill);
+		auto state = State::kIdle;
+
+		if (!IsInitialized() || WasUsed()) {
+			SetUsed(calendar);
+			state = State::kUsed;
+		} else {
+			if (IsStale(calendar)) {
+				MarkDecaying(calendar);
+			}
+			if (IsDecaying()) {
+				Decay(calendar);
+				state = State::kDecayed;
+			}
+		}
+
+		// Time moves on even while the skill doesn't decay, so that it can't be applied to the skill later.
+		daysPassedWhenLastUpdated = calendar->GetDaysPassed();
+		return state;
 	}
 
 	bool SkillUsage::WasUsed() const
@@ -80,7 +103,10 @@ namespace Decay
 	void SkillUsage::MarkDecaying(const RE::Calendar* calendar)
 	{
 		isDecaying = true;
-		daysPassedSinceLastDecay = calendar->GetDaysPassed();
+		// Decay counts from the end of the grace period, which a long jump in time can leave far behind.
+		// But never from before the previous update, so that a shortened grace period doesn't decay anything retroactively.
+		const float graceEnd = daysPassedWhenLastUsed + GetGracePeriod() / 24.0f;
+		daysPassedWhenLastUpdated = std::min(std::max(graceEnd, daysPassedWhenLastUpdated), calendar->GetDaysPassed());
 	}
 
 	bool SkillUsage::IsDecaying() const
@@ -103,18 +129,22 @@ namespace Decay
 		assert(isDecaying);
 		assert(skill);
 
-		const float daysPassed = calendar->GetDaysPassed();
-		const auto  hoursPassed = (daysPassed - daysPassedSinceLastDecay) * 24.0f;
+		const float hoursPassed = (calendar->GetDaysPassed() - daysPassedWhenLastUpdated) * 24.0f;
 
 		const float intervalDays = decay.interval / 24.0f;
-		const float elapsedDays = hoursPassed / GetDecayInterval() * intervalDays;
+		float       elapsedDays = hoursPassed / GetDecayInterval() * intervalDays;
 
 		// XP lost per interval. It's the same at every level, and smaller for skills that the race is good at.
 		const float mult = GetDifficultyMult() / (decay.damping * GetLegendaryMult());
 		const float baseXP = skill->CalculateLevelThresholdXP(GetDecayTargetLevel()) * mult;
-		const float levelXP = skill->CalculateLevelThresholdXP(skill->GetLevel());
 
-		if (baseXP > 0 && levelXP > 0) {  // A zero multiplier disables decay.
+		// A long jump in time is applied in steps of at most a day, so that the rate follows the level as it drops.
+		while (elapsedDays > 0 && baseXP > 0 && IsDecaying()) {  // A zero multiplier disables decay.
+			const float levelXP = skill->CalculateLevelThresholdXP(skill->GetLevel());
+			if (levelXP <= 0) {
+				break;
+			}
+
 			// Days that it takes to lose the current level, kept within limits,
 			// so that low levels don't vanish at once and high levels don't take ages.
 			float days = std::max(levelXP / baseXP * intervalDays, decay.minDaysPerLevel);
@@ -122,13 +152,14 @@ namespace Decay
 				days = std::min(days, decay.maxDaysPerLevel);
 			}
 
-			float decayXP = levelXP / days * elapsedDays;
+			const float step = std::min(elapsedDays, 1.0f);
+			float       decayXP = levelXP / days * step;
 			DecaySkill(decayXP, true);  // standard decay always affects levels, the levelCap in config will control the actual limit.
+			elapsedDays -= step;
 		}
 
 		lastKnownLevel = skill->GetLevel();
 		lastKnownXP = skill->GetXP();
-		daysPassedSinceLastDecay = daysPassed;
 	}
 
 	void SkillUsage::DecaySkill(float& decayXPAmount, bool decayLevels)
