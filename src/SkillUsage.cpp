@@ -106,23 +106,25 @@ namespace Decay
 		const float daysPassed = calendar->GetDaysPassed();
 		const auto  hoursPassed = (daysPassed - daysPassedSinceLastDecay) * 24.0f;
 
-		float timeDelta = hoursPassed / GetDecayInterval();
+		const float intervalDays = decay.interval / 24.0f;
+		const float elapsedDays = hoursPassed / GetDecayInterval() * intervalDays;
 
-		float legendaryDamping = GetLegendaryMult();
+		// XP lost per interval. It's the same at every level, and smaller for skills that the race is good at.
+		const float mult = GetDifficultyMult() / (decay.damping * GetLegendaryMult());
+		const float baseXP = skill->CalculateLevelThresholdXP(GetDecayTargetLevel()) * mult;
+		const float levelXP = skill->CalculateLevelThresholdXP(skill->GetLevel());
 
-		float mult = GetDifficultyMult() / (decay.damping * legendaryDamping);
-		float rawDecayXP = skill->CalculateLevelThresholdXP(GetDecayTargetLevel());
-		float fullDecayXP = rawDecayXP * mult;
+		if (baseXP > 0 && levelXP > 0) {  // A zero multiplier disables decay.
+			// Days that it takes to lose the current level, kept within limits,
+			// so that low levels don't vanish at once and high levels don't take ages.
+			float days = std::max(levelXP / baseXP * intervalDays, decay.minDaysPerLevel);
+			if (decay.maxDaysPerLevel > 0) {
+				days = std::min(days, decay.maxDaysPerLevel);
+			}
 
-		// We calculate max XP that can be decayed, so that the decay rate won't exeed minDaysPerLevel (e.g. with minDaysPerLevel = 1, it would take at least 1 day to decay 1 level).
-		float maxDecayXP = rawDecayXP * decay.minDaysPerLevel;
-		// Similarly, we calculate min XP, so that the decay rate won't take ages to decay on higher levels.
-		float minDecayXP = rawDecayXP * decay.maxDaysPerLevel;
-		float clampedDecayXP = std::max(minDecayXP, std::min(maxDecayXP, fullDecayXP));
-
-		float decayXP = clampedDecayXP * timeDelta;
-
-		DecaySkill(decayXP, true);  // standard decay always affects levels, the levelCap in config will control the actual limit.
+			float decayXP = levelXP / days * elapsedDays;
+			DecaySkill(decayXP, true);  // standard decay always affects levels, the levelCap in config will control the actual limit.
+		}
 
 		lastKnownLevel = skill->GetLevel();
 		lastKnownXP = skill->GetXP();

@@ -62,7 +62,7 @@ namespace Decay
 
 		/// The largest number of days it should take to decay a skill by 1 level.
 		/// This value is used to clamp minimum allowed decay XP, to prevent too slow decays on higher levels.
-		float maxDaysPerLevel = 14.0f;
+		float maxDaysPerLevel = 10.0f;
 
 		/// Paths to the skill level meter UI elements for each skill, used for applying color tint when decaying.
 		/// Color of the tint to be applied to the skill level meter UI elements when the skill is decaying.

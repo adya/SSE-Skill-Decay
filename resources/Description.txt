@@ -188,8 +188,8 @@ fMinDaysPerLevel = 1
 
 ; The largest number of days it should take to decay a skill by 1 level.
 ; This value clamps minimum allowed Decay XP to prevent too slow decays on higher levels.
-; Default: 14.0
-fMaxDaysPerLevel = 14
+; Default: 10.0
+fMaxDaysPerLevel = 10
 
 ; When true, both Grace Period and Decay Interval are scaled by (currentTimescale / 20),
 ; so decay timing feels consistent in real time regardless of the timescale setting.
