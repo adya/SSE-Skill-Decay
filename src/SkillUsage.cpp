@@ -271,7 +271,7 @@ namespace Decay
 		if (effectiveLevelCap > 0) {
 			assert(skill);
 			float level = skill->GetLevel();
-			return level >= effectiveLevelCap ? effectiveLevelCap : GetStartingLevel();
+			return level >= effectiveLevelCap ? std::max(effectiveLevelCap, GetStartingLevel()) : GetStartingLevel();
 		} else if (effectiveLevelCap <= 0) {
 			return std::max(GetStartingLevel(), lastKnownHighestLevel + effectiveLevelCap);
 		} else {
