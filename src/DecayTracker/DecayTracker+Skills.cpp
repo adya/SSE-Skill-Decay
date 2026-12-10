@@ -91,14 +91,10 @@ namespace Decay
 
 	void DecayTracker::DetachCustomSkills() noexcept
 	{
-		for (auto it = customSkills.begin(); it != customSkills.end();) {
-			if (!it->first.group.empty()) {
-				detachedSkills.emplace_back(it->second);
-				it = customSkills.erase(it);
-			} else {
-				++it;
-			}
+		for (const auto& [key, skillData] : customSkills) {
+			detachedSkills.emplace_back(skillData);
 		}
+		customSkills.clear();
 	}
 
 	void DecayTracker::FinishCustomSkillsReload()

@@ -75,7 +75,7 @@ namespace Decay::CustomSkillsSupport
 			const CustomSkillKey key{ skill.groupID, skill.skillID };
 
 			// Every skill of a menu is known for tinting, whether it decays or not.
-			auto& menuSkill = menus[skill.groupID][skill.actorValue];
+			auto& menuSkill = menus[key.group][skill.actorValue];
 			menuSkill = { key };
 
 			if (!IsValid(skill))
