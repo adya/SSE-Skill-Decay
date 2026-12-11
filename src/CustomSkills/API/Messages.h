@@ -111,7 +111,7 @@ namespace CustomSkills
 	 */
 	bool QuerySkillRegistered(
 		const SKSE::MessagingInterface::Message* a_msg,
-		SkillRegisteredMessage& a_out);
+		SkillRegisteredMessage&                  a_out);
 }
 
 #include "Messages.inl"

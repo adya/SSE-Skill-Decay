@@ -1,6 +1,6 @@
 #include "ModAPI.h"
-#include "CLIBUtil/string.hpp"
 #include "API/Messages.h"
+#include "CLIBUtil/string.hpp"
 #include "CustomSkillsSupport.h"
 #include "DecayTracker.h"
 
@@ -127,7 +127,7 @@ namespace Decay
 	}
 
 	bool DecayInterface::RegisterCustomSkill(
-		const char*                       skillId,
+		const char* skillId,
 		RE::ActorValue,
 		RE::ActorValueInfo*,
 		RE::TESGlobal*,

@@ -1,8 +1,8 @@
-#include "DecayTracker.h"
 #include "CLIBUtil/distribution.hpp"
 #include "CLIBUtil/simpleINI.hpp"
 #include "CLIBUtil/string.hpp"
 #include "CustomSkillsSupport.h"
+#include "DecayTracker.h"
 #include "UserSettings.h"
 
 namespace Decay

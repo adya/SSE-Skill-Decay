@@ -135,8 +135,9 @@ namespace Decay
 						}
 						const auto saved = CustomSkillKey::FromName(data);
 						// Records made before groups existed have only the ID.
-						const auto key = saved.group.empty() ? tracker.FindFirstSkillKey(saved.id) :
-						                                       tracker.customSkills.contains(saved) ? std::optional(saved) : std::nullopt;
+						const auto key = saved.group.empty()                  ? tracker.FindFirstSkillKey(saved.id) :
+						                 tracker.customSkills.contains(saved) ? std::optional(saved) :
+						                                                        std::nullopt;
 						if (!key) {
 							logger::info("Discarding saved usage for unregistered custom skill '{}'.", saved);
 							break;

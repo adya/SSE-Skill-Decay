@@ -87,7 +87,7 @@ namespace CustomSkills
 	 */
 	void QueryCustomSkillsInterface(
 		const SKSE::MessagingInterface::Message* a_msg,
-		CustomSkillsInterface*& a_intfc);
+		CustomSkillsInterface*&                  a_intfc);
 }
 
 #include "Interfaces.inl"

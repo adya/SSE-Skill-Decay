@@ -1,7 +1,7 @@
 #pragma once
 #include "CustomSkillData.h"
-#include "PlayerSkillData.h"
 #include "CustomSkillKey.h"
+#include "PlayerSkillData.h"
 #include "SkillUsage.h"
 #include "TintPath.h"
 
@@ -31,12 +31,12 @@ namespace Decay
 
 		/// Adds a skill received from Custom Skills Framework. The key must not be in use.
 		void AddCustomSkill(
-			const CustomSkillKey& key,
-			RE::ActorValue        av,
-			RE::ActorValueInfo*   avi,
-			RE::TESGlobal*        levelGlobal,
-			RE::TESGlobal*        xpGlobal,
-			RE::TESGlobal*        legendaryGlobal,
+			const CustomSkillKey&      key,
+			RE::ActorValue             av,
+			RE::ActorValueInfo*        avi,
+			RE::TESGlobal*             levelGlobal,
+			RE::TESGlobal*             xpGlobal,
+			RE::TESGlobal*             legendaryGlobal,
 			std::map<RE::FormID, int>& raceBonuses) noexcept;
 
 		void DetachCustomSkills() noexcept;

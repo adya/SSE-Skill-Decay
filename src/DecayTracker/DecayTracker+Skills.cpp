@@ -1,5 +1,5 @@
-#include "DecayTracker.h"
 #include "CLIBUtil/string.hpp"
+#include "DecayTracker.h"
 
 namespace Decay
 {
