@@ -225,7 +225,7 @@ namespace Decay
 
 			customSkillConfigs[key] = config;
 			if (customSkills.contains(key)) {
-				LogSkillConfig(key.GetName(), config);
+				LogSkillConfig(key.id, config);
 			}
 		}
 
