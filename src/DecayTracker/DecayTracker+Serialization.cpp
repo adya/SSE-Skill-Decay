@@ -59,7 +59,7 @@ namespace Decay
 		       Write(a_interface, skill.lastKnownLegendaryLevel) &&
 		       Write(a_interface, skill.lastKnownHighestLevel) &&
 		       Write(a_interface, skill.isDecaying) &&
-		       Write(a_interface, skill.daysPassedSinceLastDecay);
+		       Write(a_interface, skill.daysPassedWhenLastUpdated);
 	}
 
 	bool Read(SKSE::SerializationInterface* a_interface, SkillUsage& skill)
@@ -70,7 +70,7 @@ namespace Decay
 		       Read(a_interface, skill.lastKnownLegendaryLevel) &&
 		       Read(a_interface, skill.lastKnownHighestLevel) &&
 		       Read(a_interface, skill.isDecaying) &&
-		       Read(a_interface, skill.daysPassedSinceLastDecay);
+		       Read(a_interface, skill.daysPassedWhenLastUpdated);
 	}
 
 	void DecayTracker::Register()
